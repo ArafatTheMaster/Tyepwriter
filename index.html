@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>খটখট টাইপরাইটার</title>
+<meta name="claude:search" content="A Bangla and English typewriter you write letters on. Type on a physical or on-screen keyboard: a type arm strikes the paper, ribbon spools turn, a margin bell rings and the carriage returns. Has direct Unicode Bangla keyboards (Unijoy, Jatiya, Probhat), recorded typewriter, office and mechanical keyboard sounds, antique and burnt papers, ink ribbons, a lamp, flower and scene postage stamps with a dated postmark, a focus timer, a letter box, WhatsApp text sharing, and HD PDF, PNG and JPG export of the page alone or in the machine. Red enamel machine in a dark green room.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600&family=Courier+Prime&family=Cutive+Mono&family=Special+Elite&family=Tiro+Bangla&display=swap">
+<style>
+/* room, machine and paper colours are set by script from the chosen options */
+@font-face{font-family:"SubhaLocal";src:local("Li Subha Letterpress Unicode"),local("LiSubhaLetterpressUnicode")}
+:root{color-scheme:dark;--room:#12261f;--room2:#0a1713;--body:#a8322b;--body2:#7c211d;--trim:#f1e3c8;--key:#f4ead6;--keyink:#2b1a16;--glow:255,196,116;--paper:#f3ead6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--room2);color:#f6efe0;font:16px/1.45 "Anek Bangla","Noto Sans Bengali",sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd58a;outline-offset:2px}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.gl{background:linear-gradient(#ffffff38,#ffffff14),#1a121066;border:1px solid #ffffff59;box-shadow:0 10px 28px #0006,inset 0 1px #ffffff66;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+</style></head><body>
+
+<style>
+#top{position:absolute;z-index:6;inset:0 0 auto 0;display:flex;align-items:center;gap:6px;padding:6px 10px}
+#top button{height:44px;padding:0 10px;border-radius:10px;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}
+#top button:hover{background:#fff2}
+#top .sp{flex:1}
+#count{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+body.day #top{color:#1c2b24}
+</style>
+<header id="top">
+<button id="bBox" data-p="box"><svg class="ic"><use href="#i-box"/></svg><span>বাক্স</span></button>
+<button id="bPage" data-p="paper" aria-label="কাগজ ও পৃষ্ঠা"></button>
+<span class="sp"></span>
+<button id="count" data-p="count" aria-label="লেখার হিসাব"></button>
+<button id="bClear" aria-label="সব লেখা মুছুন" title="সব লেখা মুছুন"><svg class="ic"><use href="#i-trash"/></svg></button>
+<button id="bTimer" data-p="timer" aria-label="টাইমার"><svg class="ic"><use href="#i-timer"/></svg><span id="tleft"></span></button>
+<button id="bShare" data-p="share" aria-label="শেয়ার ও ডাউনলোড"><svg class="ic"><use href="#i-share"/></svg></button>
+</header>
+
+<style>
+#stage{position:relative;flex:1;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,var(--room),var(--room2));touch-action:none;cursor:text}
+#world{position:absolute;inset:0;transition:transform .07s ease-out}
+#world.ret,#sled.ret{transition-duration:.34s;transition-timing-function:cubic-bezier(.5,0,.3,1)}
+#clip{position:absolute;inset:0 -100vw auto -100vw;overflow:hidden}
+#tilt{position:absolute;left:50%;bottom:0;width:0;height:100%;perspective:900px;perspective-origin:50% 100%}
+#lean{position:absolute;inset:0;transform-origin:50% 100%;transform-style:flat}
+#lean.curve{transform:rotateX(24deg)}
+#sheet{position:absolute;top:0;transform-origin:0 0;background:var(--paper);box-shadow:0 0 40px #0006;transition:transform .16s cubic-bezier(.3,.7,.3,1);will-change:transform}
+#sheet.curve{border-radius:calc(var(--e)*2.4) calc(var(--e)*2.4) 0 0/calc(var(--e)*3) calc(var(--e)*3) 0 0}
+#sheet.eject{transition:transform .28s ease-in}
+#paper{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+#sheet.torn{background:none!important;box-shadow:none;border-radius:0}
+#deco,#lines{position:absolute;inset:0;pointer-events:none}
+.ln{position:absolute;left:0;height:0;white-space:pre}
+.ln i{position:absolute;font-style:normal;line-height:1;bottom:0;font-size:var(--e);font-family:var(--lf);-webkit-text-stroke:var(--ink-w,0) currentColor}
+.ln i.bn{font-size:calc(var(--e)*var(--bk));font-family:var(--bf);bottom:calc(var(--e)*var(--bo))}
+.ln i.x::after{content:"";position:absolute;left:-8%;right:-8%;top:48%;height:.09em;background:currentColor;transform:rotate(-7deg);box-shadow:0 .13em 0 currentColor}
+.ln i.new{animation:ink .13s ease-out}
+@keyframes ink{0%{opacity:0;scale:1.25}40%{opacity:1;scale:.97}100%{scale:1}}
+#shade{position:absolute;z-index:2;top:0;bottom:0;left:-100vw;right:-100vw;pointer-events:none;overflow:hidden}
+#beam{position:absolute;bottom:-100%;left:50%;width:400vw;height:200%;margin-left:-200vw;transition:transform .07s ease-out}
+#roller{position:absolute;left:50%;height:26px;border-radius:5px;z-index:3;background:linear-gradient(#0000 0,#fff2 22%,#0000 45%,#0008),repeating-linear-gradient(90deg,#1b1b1c 0 5px,#232324 5px 10px);box-shadow:0 6px 14px #0007}
+#roller::before,#roller::after{content:"";position:absolute;top:-7px;width:22px;height:40px;border-radius:5px;background:linear-gradient(#0000,#fff3 25%,#0000 50%,#0007),repeating-linear-gradient(#0c0c0c 0 3px,#333 3px 6px);background-position:0 0,0 var(--roll,0);transition:background-position .16s}
+#roller::before{left:-27px}#roller::after{right:-27px}
+#lever{position:absolute;left:-34px;bottom:14px;width:9px;height:62px;border-radius:6px 6px 3px 3px;background:linear-gradient(90deg,#8b8f90,#f4f6f6 45%,#777);transform-origin:50% 100%;transform:rotate(-24deg);z-index:4}
+#lever.go{animation:lev .42s ease-out}
+@keyframes lev{35%{transform:rotate(26deg)}}
+#sled{position:absolute;z-index:5;left:50%;width:0;height:0;transition:transform .07s ease-out;pointer-events:none}
+#sled svg{position:absolute;left:-95px;top:-10px;width:190px;height:112px;overflow:visible}
+#arm{position:absolute;left:-2px;top:0;width:4px;height:74px;border-radius:2px;background:linear-gradient(90deg,#777,#f3f3f3,#777);transform-origin:50% 100%;opacity:0}
+#arm::before{content:"";position:absolute;left:-5px;top:-7px;width:14px;height:12px;border-radius:2px;background:#d8dada;box-shadow:inset 0 -3px #8a8d8d}
+.spool{transform-box:fill-box;transform-origin:center;transition:transform .1s}
+#ta{position:absolute;left:50%;width:2px;height:20px;opacity:0;font-size:16px;border:0;padding:0;resize:none;z-index:-1}
+#jolt.hit{animation:jolt .08s}
+@keyframes jolt{40%{transform:translateY(1.2px)}}
+#jolt{position:absolute;inset:0}
+#toast{position:absolute;z-index:9;left:50%;top:116px;transform:translateX(-50%);background:#f6efe0;color:#1d1713;padding:8px 14px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88%;display:flex;gap:12px}
+#toast.on{opacity:1;pointer-events:auto}#toast button{font-weight:600;text-decoration:underline}
+</style>
+<div id="bar" class="gl">
+<button id="fold" aria-label="টুলবার গুটান"><svg class="ic"><use href="#i-left"/></svg></button>
+<button data-p="box" aria-label="চিঠির বাক্স" title="চিঠির বাক্স"><svg class="ic"><use href="#i-box"/></svg></button>
+<button data-p="flower" aria-label="ফুল ও ডাকটিকিট" title="ফুল ও ডাকটিকিট"><svg class="ic"><use href="#i-flower"/></svg></button>
+<button data-p="paper" aria-label="কাগজ" title="কাগজ"><svg class="ic"><use href="#i-paper"/></svg></button>
+<button data-p="ribbon" aria-label="কালির রিবন" title="কালির রিবন"><svg class="ic"><use href="#i-ribbon"/></svg></button>
+<button data-p="lamp" aria-label="ল্যাম্প" title="ল্যাম্প"><svg class="ic"><use href="#i-lamp"/></svg></button>
+<button data-p="set" aria-label="সেটিংস" title="সেটিংস"><svg class="ic"><use href="#i-set"/></svg></button>
+<button data-p="sound" aria-label="শব্দ ও ঘণ্টা" title="শব্দ ও ঘণ্টা"><svg class="ic"><use href="#i-bell"/></svg></button>
+<button data-p="machine" aria-label="মেশিনের রং" title="মেশিনের রং"><svg class="ic"><use href="#i-spark"/></svg></button>
+<button id="kbd" aria-label="কিবোর্ড দেখান বা লুকান" title="কিবোর্ড দেখান বা লুকান"><svg class="ic"><use href="#i-kbd"/></svg></button>
+</div>
+<main id="stage"><div id="jolt">
+<div id="world">
+ <div id="clip"><div id="tilt"><div id="lean"><div id="sheet"><canvas id="paper"></canvas><div id="deco"></div><div id="lines"></div></div></div></div></div>
+ <div id="roller"><div id="lever"></div></div>
+</div>
+<div id="shade"><div id="beam"></div></div>
+<div id="sled"><div id="arm"></div><svg viewBox="-95 -10 190 112" id="sledsvg"></svg></div>
+</div>
+<textarea id="ta" aria-label="টাইপ করার জায়গা" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="none"></textarea>
+<div id="toast" role="status"></div>
+</main>
+
+<style>
+#mach{position:relative;z-index:7;background:linear-gradient(var(--body),var(--body2));box-shadow:0 -10px 24px #0006,inset 0 2px #fff3;border-radius:20px 20px 0 0;padding:10px max(8px,calc(50vw - 480px)) max(8px,env(safe-area-inset-bottom))}
+#bar{position:absolute;z-index:7;left:50%;top:54px;transform:translateX(-50%);width:min(620px,calc(100vw - 16px));display:flex;align-items:center;gap:2px;padding:3px 6px;border-radius:999px;color:#fffaf0}
+#bar button{flex:1;height:44px;display:grid;place-items:center;border-radius:22px}
+#bar button:hover{background:#fff3}#bar button[aria-expanded=true]{background:var(--trim);color:var(--body2)}
+#fold svg{transition:transform .2s}
+.fold #fold svg{transform:rotate(180deg)}
+.fold #bar button:not(#fold):not(#kbd){display:none}.fold #bar{width:auto}.fold #bar button{flex:0 0 56px}
+#sug{display:flex;height:34px;max-width:620px;margin:0 auto;color:var(--trim)}
+#sug:empty{display:none}#sug button{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sug button+button{border-left:1px solid #fff3}
+@media(min-width:1040px){#bar{top:5px}}
+#keys{display:grid;gap:7px;padding:4px 0 2px;user-select:none;-webkit-user-select:none;touch-action:none}
+.nokeys #keys,.nokeys #sug{display:none}
+.kr{display:flex;gap:6px;justify-content:center}
+.k{position:relative;flex:1 1 0;max-width:64px;height:clamp(36px,6.4vh,52px);border-radius:26px;background:radial-gradient(circle at 50% 35%,#fff8,#fff0 60%),var(--key);color:var(--keyink);box-shadow:0 0 0 2px #c9cbca,0 0 0 3px #5557,0 5px 0 2px #0006;font-size:19px;display:grid;place-items:center;line-height:1;transition:transform .05s,box-shadow .05s;touch-action:none}
+.k small{position:absolute;top:4px;right:0;left:0;text-align:center;font-size:13px;opacity:.75;line-height:1}
+.k small+b{padding-top:11px}
+.k b{font-weight:500}
+.k.w{flex-grow:1.55;max-width:96px;background:#241a17;color:#f4ead6}
+.k.sp{flex-grow:7;max-width:440px}
+.k.on{background:#ffd58a;color:#2b1a16}
+.k.dn{transform:translateY(4px);box-shadow:0 0 0 2px #c9cbca,0 0 0 3px #5557,0 1px 0 2px #0006}
+#keys.five .k{height:clamp(34px,5.5vh,50px)}.kr.v .k{background:#ecd7ae}.kr.v .k.dn{background:#ffd58a}
+@media(max-width:600px){#keys.five .k{height:clamp(36px,5.6vh,44px)}#keys{gap:6px}#bBox span{display:none}#top button{padding:0 8px}.kr{gap:5px}.k{height:clamp(38px,6.2vh,46px);border-radius:14px;font-size:18px}.k small{font-size:13px;top:2px}#bar svg.ic{width:21px}}
+@media(max-height:560px){.k{height:34px}.k small{display:none}.k small+b{padding:0}#sug{height:28px}}
+</style>
+<section id="mach">
+<div id="sug"></div>
+<div id="keys"></div>
+</section>
+
+<style>
+#panel{position:relative;width:min(760px,100%);margin:0 auto;height:max(var(--kh,270px),250px);overflow:auto;overscroll-behavior:contain;background:#f6efe0;color:#1d1713;border-radius:16px;padding:12px 16px 16px;color-scheme:light}
+.open #keys,.open #sug{display:none}
+#panel[hidden]{display:none}
+#panel h2{margin:0 44px 8px 0;font-size:19px;font-weight:600;line-height:1.3}
+#panel h3{margin:14px 0 6px;font-size:15px;font-weight:600}
+#panel p{margin:6px 0;font-size:15px}
+#panel .cl{position:sticky;float:right;top:0;margin:-6px -10px 0 0;background:#f6efe0;border-radius:22px;z-index:2;width:44px;height:44px;display:grid;place-items:center}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch+.ch{margin-top:8px}
+.ch button{min-height:44px;padding:4px 14px;border-radius:12px;background:#e6dac2;font-size:15px;display:flex;align-items:center;gap:8px}
+.ch button[aria-pressed=true]{background:#1d1713;color:#f6efe0}
+.sw{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
+.act{min-height:44px;padding:4px 16px;border-radius:12px;background:#a8322b;color:#fff;font-weight:500}
+#panel .th{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}.th button{padding:6px 2px;border-radius:12px;font-size:14px;line-height:1.25;display:grid;justify-items:center;align-content:center;gap:4px;background:#e6dac2;min-height:92px}.th button[aria-pressed=true]{background:#1d1713;color:#f6efe0}.th svg{width:46px;height:55px;filter:drop-shadow(0 1px 2px #0005)}.th canvas{width:50px;height:62px;filter:drop-shadow(0 1px 2px #0005)}
+label.r{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px}label.r span{flex:0 0 7.5em}label.r input[type=range]{flex:1;accent-color:#a8322b;height:32px}
+label.c{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}label.c input{width:22px;height:22px;accent-color:#a8322b;flex:none}
+#panel input[type=date]{height:44px;border:1px solid #0004;border-radius:10px;padding:0 10px;font:16px sans-serif;background:#fff;color:#1d1713}
+#panel input[type=search]{width:100%;height:44px;border:1px solid #0004;border-radius:10px;padding:0 12px;font:16px "Anek Bangla",sans-serif;background:#fff;color:#1d1713;margin:8px 0}
+#pv{float:right;clear:right;margin:2px 4px 8px 12px;max-width:34%;max-height:150px;border-radius:6px;box-shadow:0 4px 16px #0004}a.act,.act{display:inline-flex;align-items:center;gap:8px;text-decoration:none}a.wa{background:#1a7f4b}
+.let{display:flex;border-top:1px solid #0002}.let.cur{background:#e6dac2}
+.let button:first-child{flex:1;text-align:start;padding:8px;font-size:16px}.let button:first-child span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.let button:first-child span+span{font-size:14px;opacity:.75}
+.let button+button{width:48px;display:grid;place-items:center}
+</style>
+<div id="panel" role="dialog" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M4 11h16v8H4zM6 11l2-6h8l2 6M9 15h6"/></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
+<symbol id="i-flower" viewBox="0 0 24 24"><circle cx="12" cy="9" r="2"/><path d="M12 7c-2-5 2-5 0 0M14 9c5-3 5 3 0 0M12 11c3 4-3 4 0 0M10 9c-5 3-5-3 0 0M12 14v7M12 19c3 0 4-2 4-3"/></symbol>
+<symbol id="i-paper" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+<symbol id="i-ribbon" viewBox="0 0 24 24"><circle cx="7" cy="9" r="4"/><circle cx="17" cy="9" r="4"/><circle cx="7" cy="9" r=".6"/><circle cx="17" cy="9" r=".6"/><path d="M4 12c2 8 14 8 16 0"/></symbol>
+<symbol id="i-lamp" viewBox="0 0 24 24"><path d="M6 21h9M10 21v-6L6 9l5-5M9 2l7 6-3 1-5-4zM16 12l2 2M18 8h3"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16c2-2 1-9 6-10 5 1 4 8 6 10zM12 6V4M10 19c1 1.500 3 1.500 4 0"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.500 6.500L21 12l-6.500 2.500L12 21l-2.500-6.500L3 12l6.500-2.500z"/></symbol>
+<symbol id="i-kbd" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11c0 9 14 9 14 0M12 18v3"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-bksp" viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/></symbol>
+<symbol id="i-ent" viewBox="0 0 24 24"><path d="M19 6v7H5M9 9l-4 4 4 4"/></symbol>
+<symbol id="i-shift" viewBox="0 0 24 24"><path d="M12 4l8 8h-4v7H8v-7H4z"/></symbol>
+<symbol id="i-tab" viewBox="0 0 24 24"><path d="M4 12h13M13 8l4 4-4 4M20 6v12"/></symbol>
+<symbol id="i-caps" viewBox="0 0 24 24"><path d="M12 3l8 8h-4v4H8v-4H4zM8 19h8"/></symbol>
+</defs></svg>
+
+<script src="bangla.js"></script>
+<script src="post.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body></html>
