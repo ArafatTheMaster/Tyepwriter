@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
-<title>খটখট টাইপরাইটার</title>
+<title>Typewriter</title>
 <meta name="claude:search" content="A Bangla and English typewriter you write letters on. Type on a physical or on-screen keyboard: a type arm strikes the paper, ribbon spools turn, a margin bell rings and the carriage returns. Has direct Unicode Bangla keyboards (Unijoy, Jatiya, Probhat), recorded typewriter, office and mechanical keyboard sounds, antique and burnt papers, ink ribbons, a lamp, flower and scene postage stamps with a dated postmark, a focus timer, a letter box, WhatsApp text sharing, and HD PDF, PNG and JPG export of the page alone or in the machine. Red enamel machine in a dark green room.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600&family=Courier+Prime&family=Cutive+Mono&family=Special+Elite&family=Tiro+Bangla&display=swap">
 <style>
@@ -22,6 +22,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;str
 #top button{height:44px;padding:0 10px;border-radius:10px;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}
 #top button:hover{background:#fff2}
 #top .sp{flex:1}
+#top .tfs{font-size:18px;font-weight:600}@media(max-width:639px),(min-width:1040px) and (max-width:1320px){#top .tfs{display:none}}
 #count{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 body.day #top{color:#1c2b24}
 </style>
@@ -29,6 +30,7 @@ body.day #top{color:#1c2b24}
 <button id="bBox" data-p="box"><svg class="ic"><use href="#i-box"/></svg><span>বাক্স</span></button>
 <button id="bPage" data-p="paper" aria-label="কাগজ ও পৃষ্ঠা"></button>
 <span class="sp"></span>
+<button class="tfs" data-fs="-1" aria-label="লেখা ছোট করুন" title="লেখা ছোট করুন">অ−</button><button class="tfs" data-fs="1" aria-label="লেখা বড় করুন" title="লেখা বড় করুন">অ+</button>
 <button id="count" data-p="count" aria-label="লেখার হিসাব"></button>
 <button id="bClear" aria-label="সব লেখা মুছুন" title="সব লেখা মুছুন"><svg class="ic"><use href="#i-trash"/></svg></button>
 <button id="bTimer" data-p="timer" aria-label="টাইমার"><svg class="ic"><use href="#i-timer"/></svg><span id="tleft"></span></button>
@@ -55,7 +57,7 @@ body.day #top{color:#1c2b24}
 .ln i.x::after{content:"";position:absolute;left:-8%;right:-8%;top:48%;height:.09em;background:currentColor;transform:rotate(-7deg);box-shadow:0 .13em 0 currentColor}
 .ln i.new{animation:ink .13s ease-out}
 @keyframes ink{0%{opacity:0;scale:1.25}40%{opacity:1;scale:.97}100%{scale:1}}
-#shade{position:absolute;z-index:2;top:0;bottom:0;left:-100vw;right:-100vw;pointer-events:none;overflow:hidden}
+#shade{position:absolute;z-index:2;top:0;bottom:0;left:-100vw;right:-100vw;pointer-events:none;overflow:hidden;mix-blend-mode:multiply}
 #beam{position:absolute;bottom:-100%;left:50%;width:400vw;height:200%;margin-left:-200vw;transition:transform .07s ease-out}
 #roller{position:absolute;left:50%;height:26px;border-radius:5px;z-index:3;background:linear-gradient(#0000 0,#fff2 22%,#0000 45%,#0008),repeating-linear-gradient(90deg,#1b1b1c 0 5px,#232324 5px 10px);box-shadow:0 6px 14px #0007}
 #roller::before,#roller::after{content:"";position:absolute;top:-7px;width:22px;height:40px;border-radius:5px;background:linear-gradient(#0000,#fff3 25%,#0000 50%,#0007),repeating-linear-gradient(#0c0c0c 0 3px,#333 3px 6px);background-position:0 0,0 var(--roll,0);transition:background-position .16s}
@@ -71,7 +73,7 @@ body.day #top{color:#1c2b24}
 #ta{position:absolute;left:50%;width:2px;height:20px;opacity:0;font-size:16px;border:0;padding:0;resize:none;z-index:-1}
 #jolt.hit{animation:jolt .08s}
 @keyframes jolt{40%{transform:translateY(1.2px)}}
-#jolt{position:absolute;inset:0}
+#jolt{position:absolute;inset:0;isolation:isolate;background:radial-gradient(120% 90% at 50% 100%,var(--room),var(--room2))}
 #toast{position:absolute;z-index:9;left:50%;top:116px;transform:translateX(-50%);background:#f6efe0;color:#1d1713;padding:8px 14px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88%;display:flex;gap:12px}
 #toast.on{opacity:1;pointer-events:auto}#toast button{font-weight:600;text-decoration:underline}
 </style>
@@ -80,7 +82,7 @@ body.day #top{color:#1c2b24}
 <button data-p="box" aria-label="চিঠির বাক্স" title="চিঠির বাক্স"><svg class="ic"><use href="#i-box"/></svg></button>
 <button data-p="flower" aria-label="ফুল ও ডাকটিকিট" title="ফুল ও ডাকটিকিট"><svg class="ic"><use href="#i-flower"/></svg></button>
 <button data-p="paper" aria-label="কাগজ" title="কাগজ"><svg class="ic"><use href="#i-paper"/></svg></button>
-<button data-p="ribbon" aria-label="কালির রিবন" title="কালির রিবন"><svg class="ic"><use href="#i-ribbon"/></svg></button>
+<button data-p="ribbon" aria-label="লেখা ও কালি" title="লেখা ও কালি"><svg class="ic"><use href="#i-ribbon"/></svg></button>
 <button data-p="lamp" aria-label="ল্যাম্প" title="ল্যাম্প"><svg class="ic"><use href="#i-lamp"/></svg></button>
 <button data-p="set" aria-label="সেটিংস" title="সেটিংস"><svg class="ic"><use href="#i-set"/></svg></button>
 <button data-p="sound" aria-label="শব্দ ও ঘণ্টা" title="শব্দ ও ঘণ্টা"><svg class="ic"><use href="#i-bell"/></svg></button>
@@ -146,7 +148,8 @@ body.day #top{color:#1c2b24}
 .sw{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
 .act{min-height:44px;padding:4px 16px;border-radius:12px;background:#a8322b;color:#fff;font-weight:500}
 #panel .th{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}.th button{padding:6px 2px;border-radius:12px;font-size:14px;line-height:1.25;display:grid;justify-items:center;align-content:center;gap:4px;background:#e6dac2;min-height:92px}.th button[aria-pressed=true]{background:#1d1713;color:#f6efe0}.th svg{width:46px;height:55px;filter:drop-shadow(0 1px 2px #0005)}.th canvas{width:50px;height:62px;filter:drop-shadow(0 1px 2px #0005)}
-label.r{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px}label.r span{flex:0 0 7.5em}label.r input[type=range]{flex:1;accent-color:#a8322b;height:32px}
+.fs{display:flex;align-items:center;gap:10px}.fs button{width:52px;height:44px;border-radius:12px;background:#e6dac2;font-size:19px;font-weight:600;flex:none}.fs input{flex:1;accent-color:#a8322b;height:32px}.fs output{width:2em;text-align:center;font-size:18px;font-weight:600}
+label.r{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px}label.r span{flex:0 0 8.6em}label.r input[type=range]{flex:1;accent-color:#a8322b;height:32px}
 label.c{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}label.c input{width:22px;height:22px;accent-color:#a8322b;flex:none}
 #panel input[type=date]{height:44px;border:1px solid #0004;border-radius:10px;padding:0 10px;font:16px sans-serif;background:#fff;color:#1d1713}
 #panel input[type=search]{width:100%;height:44px;border:1px solid #0004;border-radius:10px;padding:0 12px;font:16px "Anek Bangla",sans-serif;background:#fff;color:#1d1713;margin:8px 0}
@@ -154,6 +157,7 @@ label.c{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .let{display:flex;border-top:1px solid #0002}.let.cur{background:#e6dac2}
 .let button:first-child{flex:1;text-align:start;padding:8px;font-size:16px}.let button:first-child span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.let button:first-child span+span{font-size:14px;opacity:.75}
 .let button+button{width:48px;display:grid;place-items:center}
+@media(max-width:600px){label.r span{flex-basis:5.4em;line-height:1.25}}
 </style>
 <div id="panel" role="dialog" hidden></div>
 

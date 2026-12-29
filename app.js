@@ -9,18 +9,24 @@ const phone = matchMedia('(max-width:600px)'), calm = matchMedia('(prefers-reduc
 const PAPERS = Post.PAPERS;
 const SIZES = {A4:[210,297],A3:[297,420],A5:[148,210],A6:[105,148],B5:[176,250],Letter:[216,279],Legal:[216,356],A4L:[297,210],Post:[152,102],Square:[210,210],Story:[135,240]};
 const SIZE_N = {A4:'A4',A3:'A3',A5:'A5',A6:'A6',B5:'B5',Letter:'Letter',Legal:'Legal',A4L:'A4 আড়াআড়ি',Post:'পোস্টকার্ড',Square:'চৌকো',Story:'স্টোরি ৯:১৬'};
-const INKS = {black:['কালো','#120e0d'],blue:['নীল','#1f3a78'],red:['লাল','#a3201c'],green:['সবুজ','#1f5a3c'],violet:['বেগুনি','#55307a'],sepia:['সেপিয়া','#6b4020']};
+const INKS = {auto:['কাগজের সাথে মানানসই'],black:['গাঢ় কালো','#050403'],blue:['নীল','#142b6c'],red:['লাল','#8f1212'],green:['সবুজ','#124428'],violet:['বেগুনি','#421e6c'],sepia:['সেপিয়া','#482509']};
+// the "auto" ink: the shade that suits each paper, always dark enough to read
+const PAPER_INK = {cream:'#0b0705',white:'#050505',burnt:'#1f0a02',parch:'#2a1004',old:'#221005',folded:'#140c06',tea:'#1f0f05',air:'#0c1838',inland:'#0a1d45',telegram:'#17110a',royal:'#2b0d0a',vine:'#0c2413',ruled:'#0b1a4a',ledger:'#0d0b08',grid:'#0a1f1b',dots:'#0b0908',kraft:'#140903',rose:'#35091a',sky:'#0a1f33',mint:'#0a2616'};
+const inkOf = k => k === 'auto' || !INKS[k] ? PAPER_INK[S.paper] || '#0b0705' : INKS[k][1];
 const MACHINES = {red:['লাল','#a8322b','#7c211d','#f4ead6','#2b1a16'],green:['বোতল সবুজ','#2f5d4b','#1c3c30','#f2ecd8','#1b2a22'],coal:['কয়লা','#35363a','#1d1e21','#d9d6cd','#1a1a1c'],blue:['আকাশি','#4c7f96','#2f576a','#fbf5e6','#1d2d35'],mustard:['সরষে','#c08a22','#8a5f12','#2a2118','#f7ecd2'],rose:['গোলাপি','#c9808a','#96535f','#fff5ee','#3c1c22']};
 const FONTS = {elite:['Special Elite','"Special Elite"'],prime:['Courier Prime','"Courier Prime"'],cutive:['Cutive Mono','"Cutive Mono"']};
-const D = {lang:'bn',paper:'cream',size:'A4',ink:'black',machine:'red',font:'elite',em:phone.matches?27:38,gap:1.7,curve:true,carriage:false,rough:true,strike:false,sound:'manual',vol:.8,bell:true,lamp:true,warm:.7,power:.8,spread:.55,flower:'shapla',stamp:true,seal:'round',sealInk:'navy',label:'none',layout:'unijoy',deep:.7,inkall:true,xw:'page',xf:'png',keys:true,fold:false,native:false};
+const D = {lang:'bn',paper:'cream',size:'A4',ink:'auto',machine:'red',font:'elite',em:phone.matches?27:38,gap:1.7,curve:true,carriage:false,rough:true,strike:false,sound:'manual',vol:.8,bell:true,lamp:true,warm:.7,power:.8,spread:.55,flower:'shapla',stamp:true,seal:'round',sealInk:'navy',label:'none',layout:'unijoy',deep:.85,mar:.07,pz:.6,inkall:true,xw:'page',xf:'png',keys:true,fold:false,native:false};
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const S = Object.assign({}, D, load('khotkhot.set', {}));
+const newInk = !load('khotkhot.ink2', 0); // one-time move of older letters from the paler black to the new ink
+if (newInk) { if (S.ink === 'black') S.ink = 'auto'; S.deep = Math.max(S.deep, .85); }
 
 /* ---------- letters: a cell is {c: cluster, x: struck, k: ink} ---------- */
 const SAMPLE = 'প্রিয় ডায়েরি,\n\nবছরটা শেষ হয়ে এলো। এখন ছোট ছোট জিনিসগুলোই বেশি ভালো লাগে: ধীর সকাল, এক কাপ চা, একটা ভালো বই।\n\nDear Diary, next year I want to write more letters, by hand or by ';
 let box = load('khotkhot.box', null), cur;
 if (!Array.isArray(box) || !box.length) box = [{id:'l' + Date.now(), t:Date.now(), runs:[['black',0,SAMPLE]], sample:1}];
+if (newInk) { box.forEach(l => l.runs.forEach(x => { if (x[0] === 'black') x[0] = 'auto'; })); save('khotkhot.ink2', 1); save('khotkhot.box', box); save('khotkhot.set', S); }
 let cells = [], pos = 0, comp = null, undo = [], redo = [], lastKind = '';
 const mk = (s, k = S.ink) => Bangla.split(s).map(c => ({c, x:0, k}));
 const pack = () => { const r = []; for (const o of cells) { const l = r[r.length-1]; if (l && l[0] === o.k && l[1] === o.x) l[2] += o.c; else r.push([o.k, o.x, o.c]); } return r; };
@@ -39,7 +45,7 @@ let BK = 1.12;
 function width(c) { if (c === '\n') return 0; let w = wc.get(c); if (w === undefined) { const bn = Bangla.isBn(c); cv.font = `100px ${bn ? bnFam + ',"Tiro Bangla"' : fam()}`; w = cv.measureText(c).width / 100 * (bn ? BK : 1); wc.set(c, w); } return w; }
 let L = {lines:[], per:1};
 function layout() {
-  const pw = S.em, ph = pw * SIZES[S.size][1] / SIZES[S.size][0], ml = pw * .115, cw = pw - ml * 2, mt = Math.max(8, pw * .26), lh = S.gap, per = Math.max(3, Math.floor((ph - mt - pw * .1) / lh));
+  const pw = S.em, ph = pw * SIZES[S.size][1] / SIZES[S.size][0], ml = Math.max(pw * S.mar, {burnt:2.7,royal:2.3,vine:2.1,parch:1.9,inland:1.7,air:1.5}[S.paper] || .8), cw = pw - ml * 2, mt = Math.max(8, pw * .26), lh = S.gap, per = Math.max(3, Math.floor((ph - mt - pw * .1) / lh));
   const lines = []; let st = 0, x = 0, brk = -1;
   const xs = new Float32Array(cells.length + 1);
   const end = e => { lines.push({a:st, b:e}); st = e; x = 0; brk = -1; };
@@ -63,7 +69,7 @@ function caret(p = pos) {
 }
 const inkW = () => S.deep * .034;
 const hash = (c, x) => { let h = Math.round(x * 50) * 7919 + 17; for (const q of c) h = (h ^ q.codePointAt(0)) * 16777619 >>> 0; return h; };
-const wear = (o, x) => { const h = hash(o.c, x); return S.rough ? [((h & 15) / 15 - .5) * .07, 1 - (.26 - (h >> 4 & 15) / 58) * (1.25 - S.deep), ((h >> 8 & 15) / 15 - .5) * 2.4] : [0, 1, 0]; };
+const wear = (o, x) => { const h = hash(o.c, x); return S.rough ? [((h & 15) / 15 - .5) * .07, 1 - (.26 - (h >> 4 & 15) / 58) * (1.05 - S.deep), ((h >> 8 & 15) / 15 - .5) * 2.4] : [0, 1, 0]; };
 
 /* ---------- drawing the sheet ---------- */
 let E = 14, platY = 300, SW = 600, shownPage = -1, view = null, at = {n:0,x:0}, lineEls = [], fresh = null;
@@ -96,7 +102,7 @@ function drawLines(pg) {
       const o = cells[i]; if (o.c === '\n' || o.c === ' ' && !o.x) continue;
       const x = L.xs[i], [dy, op, rot] = wear(o, x), s = document.createElement('i');
       s.className = (Bangla.isBn(o.c) ? 'bn' : '') + (o.x ? ' x' : '') + (fresh && i >= fresh.i && i < fresh.j ? ' new' : '');
-      s.style.cssText = `left:calc(var(--e)*${x.toFixed(3)});color:${INKS[o.k]?.[1] || '#211c1a'};opacity:${op.toFixed(2)};transform:translateY(${dy.toFixed(3)}em) rotate(${rot.toFixed(1)}deg)`;
+      s.style.cssText = `left:calc(var(--e)*${x.toFixed(3)});color:${inkOf(o.k)};opacity:${op.toFixed(2)};transform:translateY(${dy.toFixed(3)}em) rotate(${rot.toFixed(1)}deg)`;
       s.textContent = o.c === ' ' ? '\u00a0' : o.c; el.append(s);
     }
   }
@@ -125,7 +131,7 @@ function status() {
 }
 function resize() {
   const r = $('stage').getBoundingClientRect(); SW = r.width; platY = Math.round(r.height - Math.min(96, r.height * .32));
-  layout(); E = Math.min(SW * (phone.matches ? .93 : .8), 680) / L.pw; if (S.carriage) E *= 1.15;
+  layout(); E = Math.min(SW * (phone.matches ? .88 + S.pz * .08 : .72 + S.pz * .18), 620 + S.pz * 380) / L.pw; if (S.carriage) E *= 1.15;
   const sh = $('sheet').style; sh.setProperty('--e', E + 'px'); sh.width = L.pw * E + 'px'; sh.height = L.ph * E + 'px'; sh.setProperty('--bk', BK); sh.setProperty('--bo', bnBase); sh.setProperty('--lf', fam()); sh.setProperty('--ink-w', (inkW() * E).toFixed(2) + 'px'); sh.setProperty('--bf', bnFam + ',"Tiro Bangla",serif'); sh.backgroundColor = PAPERS[S.paper][1];
   $('clip').style.height = platY + 'px'; $('roller').style.top = platY - 2 + 'px'; const rw = Math.min(L.pw * E + 26, S.carriage ? 1e4 : SW - 62); $('roller').style.width = rw + 'px'; $('roller').style.marginLeft = -rw / 2 + 'px';
   $('sled').style.top = platY - 2 + 'px'; $('shade').style.bottom = 'auto'; $('shade').style.height = platY - 2 + 'px';
@@ -133,12 +139,13 @@ function resize() {
   for (const e of lineEls) if (e) e.sig = ''; $('lines').textContent = ''; lineEls = []; drawPaper(); shownPage = -1; draw();
 }
 let bnBase = 0;
+function lampStops() { const w = S.warm, k = .8 + S.power * .2, c = (r, g, b, m = 1) => `rgb(${[r, g, b].map(v => Math.round(Math.min(255, v * m))).join()})`; return [[0, c(255, 251 - w * 12, 240 - w * 40, k)], [.4, c(255, 243 - w * 16, 226 - w * 46, k * .97)], [.78, c(178, 172, 160)], [1, c(96, 102, 98)]]; }
 function light() {
   const w = S.warm, g = `255,${Math.round(232 - w * 60)},${Math.round(205 - w * 125)}`, p = S.power, b = $('beam').style, sp = 14 + S.spread * 40;
   document.body.classList.toggle('day', !S.lamp);
   const R = document.documentElement.style;
   R.setProperty('--room', S.lamp ? '#1b3a30' : '#c9d3bf'); R.setProperty('--room2', S.lamp ? '#0b1a15' : '#93a892');
-  b.background = S.lamp ? `radial-gradient(${sp * 11}px ${240 + sp * 7}px at 50% 50%,rgba(${g},${.12 + p * .2}) 0,rgba(${g},${p * .12}) 38%,rgba(9,14,12,${.32 + p * .06}) 78%,rgba(8,13,11,.66) 100%)` : 'none';
+  b.background = S.lamp ? `radial-gradient(${sp * 11}px ${240 + sp * 7}px at 50% 50%,${lampStops().map(([o, c]) => `${c} ${o * 100}%`).join(',')})` : 'none';
   machine();
 }
 function machine() {
@@ -146,7 +153,7 @@ function machine() {
   $('sledsvg').innerHTML = sled(m);
 }
 function sled(m) {
-  const ink = INKS[S.ink][1]; let bars = '';
+  const ink = inkOf(S.ink); let bars = '';
   for (let i = 0; i < 27; i++) { const a = (-62 + i * 124 / 26) * Math.PI / 180; bars += `<path d="M${Math.sin(a) * 34} ${100 - Math.cos(a) * 24}L${Math.sin(a) * 84} ${92 - Math.cos(a) * 46}" stroke="${i % 2 ? '#b9bdbd' : '#e6e8e8'}" stroke-width="2.200"/>`; }
   const spool = (x, id) => `<circle cx="${x}" cy="30" r="21" fill="#17181a"/><circle cx="${x}" cy="30" r="17" fill="${ink}" stroke="#0005"/><g class="spool" id="${id}"><circle cx="${x}" cy="30" r="9" fill="#cfd3d3"/><path d="M${x - 9} 30h18M${x - 4.5} 22.200l9 15.600M${x + 4.500} 22.200l-9 15.600" stroke="#555" stroke-width="1.500"/></g>`;
   return `<path d="M-88 34Q-88 14 -66 12H66Q88 14 88 34V104H-88Z" fill="${m[2]}"/><path d="M-88 34Q-88 14 -66 12H66Q88 14 88 34" fill="none" stroke="#fff4" stroke-width="2"/><path d="M-46 104Q-46 36 0 34Q46 36 46 104Z" fill="#101113"/><g stroke-linecap="round">${bars}</g>${spool(-62,'sp1')}${spool(62,'sp2')}<path d="M-47 16L-12 1H12L47 16" fill="none" stroke="${ink}" stroke-width="5"/><path d="M-13 -9V12M13 -9V12" stroke="#d5d9d9" stroke-width="3.500" stroke-linecap="round"/>${S.lamp ? `<path d="M30 12L36 -2" stroke="#cfd3d3" stroke-width="3"/><path d="M27 -9L45 -3L38 4L29 1Z" fill="${m[1]}" stroke="#0005"/><ellipse cx="33" cy="-6" rx="8" ry="3" transform="rotate(18 33 -6)" fill="#ffe9b8"/>` : ''}`;
@@ -354,6 +361,10 @@ const panel = $('panel'); $('mach').append(panel); let openP = null;
 const chips = (id, o, sel, sw) => `<div class="ch" data-set="${id}">${Object.entries(o).map(([k, v]) => `<button data-v="${k}" aria-pressed="${String(sel) === k}">${sw ? `<span class="sw" style="background:${v[1]}"></span>` : ''}${v[0]}</button>`).join('')}</div>`;
 const chk = (id, l) => `<label class="c"><input type="checkbox" id="s-${id}" data-chk="${id}" ${S[id] ? 'checked' : ''}>${l}</label>`;
 const rng = (id, l, a = 0, b = 1, st = .05) => `<label class="r"><span>${l}</span><input type="range" id="s-${id}" data-rng="${id}" min="${a}" max="${b}" step="${st}" value="${S[id]}"></label>`;
+const FS = [9, 36], fsNow = () => Math.round(595 / S.em);
+const sizer = () => `<div class="fs"><button data-fs="-1" aria-label="লেখা ছোট করুন">অ−</button><input type="range" id="s-fs" min="${FS[0]}" max="${FS[1]}" step="1" value="${fsNow()}" aria-label="লেখার মাপ"><button data-fs="1" aria-label="লেখা বড় করুন">অ+</button><output id="fsv">${bnNum(fsNow())}</output></div>`;
+function setFs(v) { v = Math.max(FS[0], Math.min(FS[1], v)); if (v === fsNow()) return; endComp(); S.em = 595 / v; changed('em'); const i = $('s-fs'); if (i) { i.value = v; $('fsv').textContent = bnNum(v); } }
+const widths = () => rng('mar', 'দুই পাশের ফাঁকা', .02, .16, .005) + rng('pz', 'মেশিনে পাতা চওড়া');
 const act = (id, l) => `<button class="act" data-a="${id}">${l}</button>`;
 const title = l => { const s = l.runs.map(r => r[1] ? '' : r[2]).join('').trim(); return s.split('\n')[0].slice(0, 60) || 'খালি চিঠি'; };
 let q = '';
@@ -364,20 +375,20 @@ const thumbs = (id, o, f) => `<div class="th" data-set="${id}">${Object.entries(
 function paperThumbs() { panel.querySelectorAll('[data-pt]').forEach(c => { const l = {pw:14, ph:17.4, ml:2, mt:4.6}, e = Post.torn(c.dataset.pt) ? 100 / 26 : 100 / 14; c.width = 100; c.height = 124; Post.paint(c.getContext('2d', {willReadFrequently:true}), 100, 124, e, c.dataset.pt, l, {gap:2}, bnFam + ',"Tiro Bangla",serif'); }); }
 const P = {
   box:() => `<h2>চিঠির বাক্স</h2>${act('new', 'নতুন কাগজ')}<input type="search" id="q" placeholder="চিঠি খুঁজুন" aria-label="চিঠি খুঁজুন" value="${esc(q)}"><div id="list">${listHtml()}</div><p>চিঠিগুলো এই ব্রাউজারেই থাকে। জরুরি লেখা ডাউনলোড করে রাখুন।</p>`,
-  paper:() => `<h2>কাগজ</h2>${thumbs('paper', PAPERS, k => `<canvas data-pt="${k}"></canvas>`)}<h3>মাপ</h3>${chips('size', Object.fromEntries(Object.entries(SIZE_N).map(([k, v]) => [k, [v]])), S.size)}${chk('curve', 'কাগজ রোলারে বাঁকানো থাকবে')}`,
-  ribbon:() => `<h2>কালির রিবন</h2>${chips('ink', INKS, S.ink, 1)}${chk('inkall', 'পুরো চিঠির কালি বদলাবে (বন্ধ করলে শুধু এর পরের লেখায়)')}${rng('deep', 'কালির গাঢ়ত্ব')}${chk('rough', 'অসমান কালি ও একটু হেলানো অক্ষর')}`,
+  paper:() => `<h2>কাগজ</h2>${thumbs('paper', PAPERS, k => `<canvas data-pt="${k}"></canvas>`)}<h3>মাপ</h3>${chips('size', Object.fromEntries(Object.entries(SIZE_N).map(([k, v]) => [k, [v]])), S.size)}<h3>চওড়া ও ফাঁকা</h3>${widths()}${chk('curve', 'কাগজ রোলারে বাঁকানো থাকবে')}`,
+  ribbon:() => `<h2>লেখা ও কালি</h2><h3>লেখার মাপ</h3>${sizer()}<h3>কালির রং</h3>${chips('ink', Object.fromEntries(Object.entries(INKS).map(([k, v]) => [k, [v[0], inkOf(k)]])), S.ink, 1)}${chk('inkall', 'পুরো চিঠির কালি বদলাবে (বন্ধ করলে শুধু এর পরের লেখায়)')}${rng('deep', 'কালির গাঢ়ত্ব')}${chk('rough', 'অসমান কালি ও একটু হেলানো অক্ষর')}`,
   flower:() => `<h2>ডাকটিকিট ও সিল</h2><h3>সিল</h3>${chips('seal', Post.SEALS, S.seal)}<h3>সিলের কালি</h3>${chips('sealInk', Post.SEAL_INK, S.sealInk, 1)}<h3>তারিখ</h3><label class="r"><span>সিলের তারিখ</span><input type="date" id="sdate" value="${isoDay(cur.t)}"></label><h3>ফুল ও ছবির ডাকটিকিট</h3>${thumbs('flower', Post.NAMES, k => k === 'none' ? '' : `<svg viewBox="0 0 100 120">${Post.stamp(k)}</svg>`)}<h3>ডাকের লেবেল</h3>${chips('label', Post.LABELS, S.label)}`,
   lamp:() => `<h2>ল্যাম্প</h2>${chk('lamp', 'রাতের ঘর, ল্যাম্প জ্বালানো')}${rng('warm', 'উষ্ণতা')}${rng('power', 'আলোর জোর')}${rng('spread', 'আলোর বিস্তার')}`,
   sound:() => `<h2>শব্দ ও ঘণ্টা</h2><h3>টাইপরাইটার</h3>${chips('sound', only('manual', 'portable'), S.sound)}<h3>নরমাল কিবোর্ড</h3>${chips('sound', only('topre'), S.sound)}<h3>মেকানিক্যাল কিবোর্ড</h3>${chips('sound', only('mxblue', 'mxbrown', 'mxblack', 'holypanda', 'turquoise', 'bluealps', 'buckling'), S.sound)}<h3>নীরব</h3>${chips('sound', {off:['শব্দ বন্ধ']}, S.sound)}${rng('vol', 'ভলিউম')}${chk('bell', 'লাইনের শেষে ঘণ্টা (টাইপরাইটারের শব্দে)')}<p>সব শব্দ আসল কিবোর্ড ও টাইপরাইটারের রেকর্ডিং। সূত্র: kbsim (Thomas Lai), daktilo (Orhun Parmaksız), MIT লাইসেন্স।</p>`,
   machine:() => `<h2>মেশিনের রং</h2>${chips('machine', MACHINES, S.machine, 1)}<h3>চলার ধরন</h3>${chips('carriage', {false:['হাতুড়ি এগোয়'],true:['কাগজ সরে (আসল ক্যারেজ)']}, S.carriage)}`,
-  set:() => `<h2>সেটিংস</h2><h3>বাংলা ফন্ট</h3><p id="fst">${fontOk ? 'শুভ লেটারপ্রেস চালু আছে।' : 'শুভ লেটারপ্রেস এখনো যোগ হয়নি। ফন্টের zip বা ttf ফাইলটা একবার বেছে দিন, এই ব্রাউজার মনে রাখবে।'}</p>${act('font', fontOk ? 'ফন্ট বদলান' : 'শুভ লেটারপ্রেস যোগ করুন')}<h3>ইংরেজি ফন্ট</h3>${chips('font', FONTS, S.font)}<h3>লেখার মাপ</h3>${chips('em', {46:['ছোট'],38:['মাঝারি'],32:['বড়'],27:['আরও বড়'],22:['সবচেয়ে বড়']}, S.em)}<h3>লাইনের ফাঁক</h3>${chips('gap', {1.7:['ঘন'],2.1:['দেড়'],2.6:['ডাবল']}, S.gap)}<h3>ভুল হলে</h3>${chips('strike', {false:['মুছে যাবে'],true:['কেটে দেবে']}, S.strike)}<h3>বাংলা কিবোর্ড লেআউট</h3>${chips('layout', LAY, S.layout)}<p>Ctrl+M চাপলে বাংলা ও ইংরেজি বদলায়। যুক্তাক্ষর: ক, তারপর হসন্ত (্), তারপর ত দিলে ক্ত। কি-এর উপরের ছোট অক্ষরটা চেপে ধরে রাখলে বা শিফট দিলে আসে। কম্পিউটারে Avro বা Bijoy (Unicode) চালু থাকলে এখানে EN রাখুন।</p>${act('native', S.native ? 'মেশিনের কিবোর্ডে ফিরুন' : 'ফোনের নিজের কিবোর্ড ব্যবহার করুন')}`,
+  set:() => `<h2>সেটিংস</h2><h3>বাংলা ফন্ট</h3><p id="fst">${fontOk ? 'শুভ লেটারপ্রেস চালু আছে।' : 'শুভ লেটারপ্রেস এখনো যোগ হয়নি। ফন্টের zip বা ttf ফাইলটা একবার বেছে দিন, এই ব্রাউজার মনে রাখবে।'}</p>${act('font', fontOk ? 'ফন্ট বদলান' : 'শুভ লেটারপ্রেস যোগ করুন')}<h3>ইংরেজি ফন্ট</h3>${chips('font', FONTS, S.font)}<h3>লেখার মাপ</h3>${sizer()}<h3>লাইনের ফাঁক</h3>${chips('gap', {1.7:['ঘন'],2.1:['দেড়'],2.6:['ডাবল']}, S.gap)}<h3>ভুল হলে</h3>${chips('strike', {false:['মুছে যাবে'],true:['কেটে দেবে']}, S.strike)}<h3>বাংলা কিবোর্ড লেআউট</h3>${chips('layout', LAY, S.layout)}<p>Ctrl+M চাপলে বাংলা ও ইংরেজি বদলায়। যুক্তাক্ষর: ক, তারপর হসন্ত (্), তারপর ত দিলে ক্ত। কি-এর উপরের ছোট অক্ষরটা চেপে ধরে রাখলে বা শিফট দিলে আসে। কম্পিউটারে Avro বা Bijoy (Unicode) চালু থাকলে এখানে EN রাখুন।</p>${act('native', S.native ? 'মেশিনের কিবোর্ডে ফিরুন' : 'ফোনের নিজের কিবোর্ড ব্যবহার করুন')}`,
   count:() => { const t = text(), w = t.split(/\s+/).filter(Boolean).length; return `<h2>লেখার হিসাব</h2><p>${bnNum(w)} শব্দ, ${bnNum(L.lines.length)} লাইন, ${bnNum(L.pages)} পৃষ্ঠা। লেখার কোনো সীমা নেই, পাতা ভরলে নিজে থেকে নতুন পাতা আসে।</p>`; },
   timer:() => `<h2>লেখার টাইমার</h2><p>সময় শেষ হলে ঘণ্টা বাজবে।</p><div class="ch">${[5,10,15,25,45].map(m => `<button data-t="${m}">${bnNum(m)} মিনিট</button>`).join('')}${tEnd ? '<button data-t="0">থামান</button>' : ''}</div>`,
-  share:() => { const t = text(); return `<h2>শেয়ার ও ডাউনলোড</h2>${chips('xw', {page:['শুধু পাতা'],machine:['মেশিনসহ পাতা']}, S.xw)}<canvas id="pv" width="10" height="10" role="img" aria-label="যা নামবে তার নমুনা"></canvas>${canSave ? chips('xf', {png:['PNG ছবি'],jpg:['JPG ছবি'],pdf:['PDF, সব পৃষ্ঠা'],txt:['টেক্সট']}, S.xf) : '<p>ফাইল ডাউনলোড এখানে চালু নেই।</p>'}<div class="ch" style="margin-top:12px">${canSave ? `<button class="act" style="background:#a8322b;color:#fff" data-a="save">HD ডাউনলোড</button>` : ''}<a class="act wa" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t.length <= 1500 ? t : '')}">WhatsApp-এ লেখা পাঠান</a></div><div class="ch" style="margin-top:8px"><button data-a="copyimg">ছবি কপি</button><button data-a="copy">লেখা কপি</button><button data-a="replay">আবার টাইপ হতে দেখুন</button></div><p>WhatsApp-এ ছবি দিতে: ছবি ডাউনলোড করে চ্যাটে যোগ করুন, অথবা "ছবি কপি" চেপে WhatsApp Web-এ পেস্ট করুন।</p>`; }
+  share:() => { const t = text(); return `<h2>শেয়ার ও ডাউনলোড</h2>${chips('xw', {page:['শুধু পাতা'],machine:['মেশিনসহ পাতা']}, S.xw)}<canvas id="pv" width="10" height="10" role="img" aria-label="যা নামবে তার নমুনা"></canvas>${widths()}${canSave ? chips('xf', {png:['PNG ছবি'],jpg:['JPG ছবি'],pdf:['PDF, সব পৃষ্ঠা'],txt:['টেক্সট']}, S.xf) : '<p>ফাইল ডাউনলোড এখানে চালু নেই।</p>'}<div class="ch" style="margin-top:12px">${canSave ? `<button class="act" style="background:#a8322b;color:#fff" data-a="save">HD ডাউনলোড</button>` : ''}<a class="act wa" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t.length <= 1500 ? t : '')}">WhatsApp-এ লেখা পাঠান</a></div><div class="ch" style="margin-top:8px"><button data-a="copyimg">ছবি কপি</button><button data-a="copy">লেখা কপি</button><button data-a="replay">আবার টাইপ হতে দেখুন</button></div><p>WhatsApp-এ ছবি দিতে: ছবি ডাউনলোড করে চ্যাটে যোগ করুন, অথবা "ছবি কপি" চেপে WhatsApp Web-এ পেস্ট করুন।</p>`; }
 };
 function show(p) {
   if (openP === p) return close(); if (!openP && S.keys) $('mach').style.setProperty('--kh', $('keys').offsetHeight + $('sug').offsetHeight + 'px'); openP = p; $('mach').classList.add('open');
-  panel.innerHTML = `<button class="cl" data-a="close" aria-label="বন্ধ করুন">${ic('x')}</button>` + P[p](); panel.hidden = false; panel.scrollTop = 0; exp(); if (p === 'share') preview(); if (p === 'paper') paperThumbs(); if (/flower|paper/.test(p)) topOfPage();
+  panel.innerHTML = `<button class="cl" data-a="close" aria-label="বন্ধ করুন">${ic('x')}</button>` + P[p](); panel.hidden = false; panel.scrollTop = 0; exp(); if (p === 'share') preview(); if (p === 'paper') paperThumbs(); if (/flower|paper/.test(p)) topOfPage(); else if (view) { view = null; draw(); }
 }
 // roll the first page down so its stamp and top edge can be seen while choosing
 function topOfPage() { const fit = Math.floor((platY - ($('bar').offsetTop + 66)) / E / L.lh - L.mt / L.lh), k = Math.max(0, Math.min(fit, L.lines.length - 1, L.per - 1)); if (pageOf(at.n) === 0 && at.n <= k) return; endComp(); view = {n:k, page:0, k}; draw(); }
@@ -386,7 +397,7 @@ function close() { openP = null; panel.hidden = true; $('mach').classList.remove
 const exp = () => document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-expanded', b.dataset.p === openP));
 document.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { Sound.init(); snd('click'); show(b.dataset.p); } });
 function changed(id) {
-  saveSet(); if (/^(font|em|gap|size|paper|curve|carriage)$/.test(id)) { if (id === 'font') { wc.clear(); loadFonts(); } view = null; resize(); if (/flower|paper/.test(openP)) topOfPage(); if (/paper|size/.test(id)) snd('paper'); }
+  saveSet(); if (/^(font|em|gap|size|paper|curve|carriage|mar|pz)$/.test(id)) { if (id === 'font') { wc.clear(); loadFonts(); } view = null; resize(); if (/flower|paper/.test(openP)) topOfPage(); if (openP === 'share') preview(); if (/paper|size/.test(id)) snd('paper'); }
   else if (id === 'layout') { endComp(); keys(); sug(); } else if (id === 'xw' || id === 'xf') preview(); else if (/lamp|warm|power|spread/.test(id)) { light(); if (id === 'lamp') snd('click'); } else if (id === 'deep') { $('sheet').style.setProperty('--ink-w', (inkW() * E).toFixed(2) + 'px'); lineEls.forEach(l => l && (l.sig = '')); draw(); } else if (/^(ink|inkall|machine)$/.test(id)) { machine(); if (id !== 'machine' && S.inkall && cells.some(o => o.k !== S.ink)) { endComp(); mark('big'); cells.forEach(o => o.k = S.ink); draw(); persist(); } } else if (/^(flower|stamp|seal|sealInk|label)$/.test(id)) { if (id === 'seal') { S.stamp = S.seal !== 'none'; saveSet(); snd('back'); } decorate(); }
   else if (/rough/.test(id)) { lineEls.forEach(l => l && (l.sig = '')); draw(); }
   if (id === 'vol') Sound.volume(S.vol); if (id === 'sound') 'khotkhot'.split('').forEach((c, i) => { setTimeout(() => tap(c), i * 125); setTimeout(release, i * 125 + 70); }); if (id === 'vol') tap('k'); if (id === 'bell' && S.bell) snd('bell');
@@ -400,7 +411,7 @@ panel.addEventListener('click', e => {
   else if (d.a) ({close, copy, replay, native:() => { nativeKb(); close(); }, font:() => pick.click(), new:() => { const l = blank(); box.push(l); open(l); sug(); persist(true); $('sheet').animate([{translate:'0 110%'},{translate:'0 0'}], {duration:calm ? 0 : 420, easing:'cubic-bezier(.2,.7,.3,1)'}); snd('paper'); close(); }, save:() => exportAs(S.xf), copyimg:copyImg})[d.a]?.();
 });
 panel.addEventListener('click', e => { if (e.target.closest('#wa') && text().length > 1500) { copy(); toast('লেখা বড়, তাই কপি করে দিলাম। চ্যাটে পেস্ট করুন।'); } });
-panel.addEventListener('input', e => { const t = e.target, d = t.dataset; if (d.chk) { S[d.chk] = t.checked; changed(d.chk); } else if (d.rng) { S[d.rng] = +t.value; changed(d.rng); } else if (t.id === 'sdate') { const [y, m, dd] = t.value.split('-').map(Number); if (dd) { cur.t = new Date(y, m - 1, dd, 12).getTime(); persist(); decorate(); } } else if (t.id === 'q') { q = t.value; $('list').innerHTML = listHtml(); } });
+panel.addEventListener('input', e => { const t = e.target, d = t.dataset; if (d.chk) { S[d.chk] = t.checked; changed(d.chk); } else if (d.rng) { S[d.rng] = +t.value; changed(d.rng); } else if (t.id === 's-fs') setFs(+t.value); else if (t.id === 'sdate') { const [y, m, dd] = t.value.split('-').map(Number); if (dd) { cur.t = new Date(y, m - 1, dd, 12).getTime(); persist(); decorate(); } } else if (t.id === 'q') { q = t.value; $('list').innerHTML = listHtml(); } });
 const blank = () => ({id:'l' + Date.now() + (Math.random() * 1e4 | 0), t:Date.now(), runs:[]});
 let toastT; function toast(m, a, f) { const t = $('toast'); t.textContent = m; if (a) { const b = document.createElement('button'); b.textContent = a; b.onclick = () => { f(); t.className = ''; }; t.append(b); } t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => t.className = '', a ? 6000 : 2600); }
 let tEnd = 0, tI; function ticker() { clearInterval(tI); const f = () => { const s = Math.round((tEnd - Date.now()) / 1000); if (!tEnd) { $('tleft').textContent = ''; clearInterval(tI); return; } if (s <= 0) { tEnd = 0; f(); Sound.act('alarm'); toast('সময় শেষ, একটু জিরিয়ে নিন'); return; } $('tleft').textContent = bnNum(`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`); }; f(); if (tEnd) tI = setInterval(f, 500); }
@@ -415,12 +426,12 @@ async function sheetCanvas(pg, wpx = 1654, clear) {
   if (torn && !clear) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
   const pic = async (s, x, w, hh) => { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace(/width="(\d+)" height="(\d+)"/, (m, p, q) => `width="${p * 3}" height="${q * 3}"`)); try { await im.decode(); g.drawImage(im, x, inset() * e, w, hh); } catch {} };
   if (pg === 0) { const w = cornerW() * e, v = labelW() * e; if (S.flower !== 'none' || S.stamp) await pic(cornerSvg(), c.width - (inset() + .2) * e - w, w, w * 145 / 225); if (S.label !== 'none') await pic(Post.label(S.label), (inset() + .9) * e, v, v * 70 / 170); }
-  for (let k = 0; k < L.per; k++) { const l = L.lines[pg * L.per + k]; if (!l) break; for (let i = l.a; i < l.b; i++) { const o = cells[i]; if (o.c === '\n') continue; const x = L.xs[i], bn = Bangla.isBn(o.c), [dy, op, rot] = wear(o, x), w = width(o.c) * e; g.save(); g.translate((L.ml + x) * e + w / 2, (L.mt + k * L.lh + dy) * e - .22 * e); g.rotate(rot * Math.PI / 180); g.globalAlpha = op; g.fillStyle = g.strokeStyle = INKS[o.k]?.[1] || '#211c1a'; g.font = `${e * (bn ? BK : 1)}px ${bn ? bnFam + ',"Tiro Bangla"' : fam()}`; g.fillText(o.c, -w / 2, 0); if (S.deep) { g.lineWidth = inkW() * e; g.lineJoin = 'round'; g.strokeText(o.c, -w / 2, 0); } if (o.x) { g.lineWidth = e * .09; for (const y of [-.38, -.2]) { g.beginPath(); g.moveTo(-w * .6, y * e + .05 * e); g.lineTo(w * .6, y * e - .05 * e); g.stroke(); } } g.restore(); } }
+  for (let k = 0; k < L.per; k++) { const l = L.lines[pg * L.per + k]; if (!l) break; for (let i = l.a; i < l.b; i++) { const o = cells[i]; if (o.c === '\n') continue; const x = L.xs[i], bn = Bangla.isBn(o.c), [dy, op, rot] = wear(o, x), w = width(o.c) * e; g.save(); g.translate((L.ml + x) * e + w / 2, (L.mt + k * L.lh + dy) * e - .22 * e); g.rotate(rot * Math.PI / 180); g.globalAlpha = op; g.fillStyle = g.strokeStyle = inkOf(o.k); g.font = `${e * (bn ? BK : 1)}px ${bn ? bnFam + ',"Tiro Bangla"' : fam()}`; g.fillText(o.c, -w / 2, 0); if (S.deep) { g.lineWidth = inkW() * e; g.lineJoin = 'round'; g.strokeText(o.c, -w / 2, 0); } if (o.x) { g.lineWidth = e * .09; for (const y of [-.38, -.2]) { g.beginPath(); g.moveTo(-w * .6, y * e + .05 * e); g.lineTo(w * .6, y * e - .05 * e); g.stroke(); } } g.restore(); } }
   return c;
 }
 // the whole machine with the page in it, without the keyboard
 async function sceneCanvas(pg, W = 2400) {
-  const PW = W * .7, e = PW / L.pw, src = await sheetCanvas(pg, Math.round(Math.min(2000, W * .84)), true), sc = src.width / PW;
+  const PW = W * (.66 + S.pz * .18), e = PW / L.pw, src = await sheetCanvas(pg, Math.round(Math.min(2000, W * .84)), true), sc = src.width / PW;
   const n = Math.max(0, Math.min(L.per, L.lines.length - pg * L.per) - 1), l = L.lines[pg * L.per + n], lastC = l.b > l.a ? L.xs[l.b-1] + width(cells[l.b-1].c) : 0;
   const depth = (L.mt + n * L.lh) * e + .5 * e + W * .014, sn = S.curve ? .34 : 0, cs = S.curve ? .94 : 1, Pd = PW * 2.4;
   const hp = depth * cs * Pd / (Pd + depth * sn), below = W * .33, H = Math.round(Math.max(W * .9, hp + below + W * .13)), plat = H - below, mid = W / 2;
@@ -433,7 +444,7 @@ async function sceneCanvas(pg, W = 2400) {
   if (sn) for (let Y = 0; Y < hp; Y += 1) { const y0 = inv(Y), y1 = Math.min(depth, inv(Y + 1)), w = wAt(y0); g.drawImage(src, 0, (depth - y1) * sc, src.width, Math.max(.5, (y1 - y0) * sc), mid - w / 2, plat - Y - 1, w, 1.6); }
   else g.drawImage(src, 0, 0, src.width, depth * sc, mid - PW / 2, plat - depth, PW, depth);
   const cx = Math.max(W * .2, Math.min(W * .8, mid - PW / 2 + (L.ml + Math.min(lastC, L.cw)) * e));
-  if (S.lamp) { const w = S.warm, col = `255,${Math.round(232 - w * 60)},${Math.round(205 - w * 125)}`, R = Math.max(hp * 1.3, W * (.6 + S.spread * .5)), q = g.createRadialGradient(cx, plat, 0, cx, plat, R); q.addColorStop(0, `rgba(${col},${.1 + S.power * .2})`); q.addColorStop(.4, `rgba(${col},${S.power * .1})`); q.addColorStop(.75, 'rgba(9,14,12,.3)'); q.addColorStop(1, 'rgba(8,13,11,.55)'); g.fillStyle = q; g.fillRect(0, 0, W, plat); }
+  if (S.lamp) { const R = Math.max(hp * 1.3, W * (.6 + S.spread * .5)), q = g.createRadialGradient(cx, plat, 0, cx, plat, R); lampStops().forEach(([o, k]) => q.addColorStop(o, k)); g.globalCompositeOperation = 'multiply'; g.fillStyle = q; g.fillRect(0, 0, W, plat); g.globalCompositeOperation = 'source-over'; }
   const u = W / 1000, bar = (x, y, w, h, st, r = 5 * u) => { const q = g.createLinearGradient(0, y, 0, y + h); st.forEach(([o, k]) => q.addColorStop(o, k)); g.fillStyle = q; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
   g.save(); g.translate(mid - PW / 2 - 40 * u, plat + 8 * u); g.rotate(-.42); const lv = g.createLinearGradient(-6 * u, 0, 6 * u, 0); lv.addColorStop(0, '#777'); lv.addColorStop(.45, '#f6f8f8'); lv.addColorStop(1, '#666'); g.fillStyle = lv; g.beginPath(); g.roundRect(-6 * u, -92 * u, 12 * u, 92 * u, 6 * u); g.fill(); g.restore();
   // body, then roller and type basket in front
@@ -499,6 +510,7 @@ const loadFonts = () => Promise.all([document.fonts.load(`20px ${latin()}`, 'Aa'
 /* ---------- shell and start ---------- */
 function shell() { document.body.classList.toggle('nokeys', !S.keys); document.body.classList.toggle('fold', S.fold); keys(); sug(); resize(); }
 function clearAll() { if (!cells.length) return toast('কাগজ আগে থেকেই খালি'); if (playing) stopPlay(); endComp(); mark('big'); cells = []; pos = 0; view = null; rung = ''; delete cur.sample; draw(); sug(); persist(); snd('paper'); toast('সব লেখা মোছা হলো', 'ফেরত আনুন', () => step(undo, redo)); focusTa(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (b) { Sound.init(); setFs(fsNow() + +b.dataset.fs); } });
 $('bClear').onclick = () => { Sound.init(); clearAll(); };
 $('fold').onclick = () => { S.fold = !S.fold; close(); saveSet(); shell(); snd('click'); };
 $('kbd').onclick = () => { S.keys = !S.keys; if (S.keys && S.native) { S.native = false; ta.inputMode = 'none'; } saveSet(); shell(); focusTa(); snd('click'); };
